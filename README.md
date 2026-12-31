@@ -29,6 +29,16 @@ a modern renderer, menu and controller support around it.
 > If you do not own it yet, please buy it there. GOG do great work keeping old games like this one alive and running on today's
 > computers, and every copy sold supports that.
 
+## What this project is (and what it isn't)
+
+This project is about keeping an old game going. MDK was made for Windows 95 and the 3D cards of 1997. The aim is to let it feel at
+home on modern systems, in a way that suits modern screens and modern controllers and does what players expect today, so that
+people can keep playing the games they own.
+
+It **isn't** a remaster. There are no new models, no hi-res textures and no attempt to make everything HD or 4K. Kurt, his world
+and the music are the ones from 1997. They are drawn sharply, smoothly and at the shape of your screen, and the game
+underneath is still the original.
+
 ## What's new
 
 ### The picture
