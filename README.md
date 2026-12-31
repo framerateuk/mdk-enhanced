@@ -49,6 +49,8 @@ underneath is still the original.
 - **The full-size textures**: the 3dfx version shrank the game's textures to fit the card. Here they are as the artists made them.
 - **60 frames a second**: the game itself runs at 30, and still does, so its speed and timing are untouched. The movement in between
   is drawn as well. 120 on a display that is fast enough.
+- **CRT filters**: 108 RetroArch CRT shaders (crt-royale, crt-geom, crt-guest-advanced and many more), through a built-in port
+  of [ShaderGlass](https://github.com/mausimus/ShaderGlass). Off by default.
 
 ### The controls
 
@@ -130,8 +132,8 @@ a non-Steam game with Steam Input on, or use DS4Windows, so that it appears as a
 
 ## Settings
 
-Press **View** (keyboard: F10) and change the tab with LB / RB. They are kept in `game\MDKEnhanced.ini` and the game's own
-`game\MDK.CFG`.
+Press **View** (keyboard: F10) and change the tab with LB / RB. They are kept in the folder `game`: `MDKEnhanced.ini`,
+`mdkcrt.ini` and the game's own `MDK.CFG`.
 
 | | |
 |---|---|
@@ -143,6 +145,7 @@ Press **View** (keyboard: F10) and change the tab with LB / RB. They are kept in
 | Brightness, detail | the game's own options |
 | Pictures a second | 30 (original), 60 (default), 120 |
 | Show frame rate | a counter in the corner |
+| **CRT** | the CRT filters and their settings |
 | **Audio** | |
 | Music, sound effects | 0 to 100% |
 | **Controller** | |
@@ -178,6 +181,7 @@ repository.
 - **The launcher** (`launcher/`): the first-run window, the copy, and the start of the game.
 - **The Modern Renderer** (`dll/src/glide.rs`, `gpu.rs`, `shader.hlsl`): the 3dfx card's functions, on the GPU.
 - **The pictures in between** (`between.rs`): 60 frames a second from the game's 30.
+- **The CRT filters** (`crt/`, `dll/src/crt_menu.rs`).
 - **The menus** (`menu.rs`, `pause.rs`, `overlay.rs`, `settings.rs`), **the controller** (`pad.rs`), and the game's clock and sounds
   while a menu is open (`still.rs`).
 
@@ -192,6 +196,10 @@ sh build.sh
 
 The program is `dist/MDKEnhanced.exe`. `sh build.sh test` runs the tests, and `python release/make_zip.py` packs the zip.
 
+The CRT shader library is not in this repository. The release has it inside; to build with it, make the file with the `srtool
+crt-pack` tool of [racrally-recomp](https://github.com/framerateuk/racrally-recomp) and put it at `work/crt-shaders.pak`. Without it
+everything else works, and the CRT tab says that it is missing.
+
 ## Legal
 
 This project contains **no part of the original game**: no game data and no executables. It sets up and runs the copy you provide.
@@ -205,4 +213,5 @@ The code is released under the **GNU General Public License v3.0** ([LICENSE](LI
 - **Shiny Entertainment**, for the original game.
 - **GOG**, for keeping it available.
 - **Rick-Barber**, for [ScreamerRally-Recomp](https://github.com/Rick-Barber/ScreamerRally-Recomp): the menu comes from it.
+- **mausimus**, for ShaderGlass, and the libretro shader authors (CRT filters).
 - Developed with [Claude Code](https://claude.com/claude-code).

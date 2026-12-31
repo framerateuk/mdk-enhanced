@@ -17,6 +17,7 @@ WHAT'S NEW
 - GPU rendering at your display's resolution, with anti-aliasing and the game's full-size textures
 - True widescreen, up to ultrawide: no letterbox, more of the world at the sides, nothing stretched
 - 60 frames a second at the game's original speed (120 on a display that is fast enough)
+- 108 CRT filters (off by default)
 - Twin-stick controls for Xbox controllers, with separate schemes for walking, for diving and
   vehicles, and for sniping
 - A menu of its own: graphics, sound, control layouts, your own buttons, keys, mouse

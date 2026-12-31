@@ -1,4 +1,5 @@
 //! What the menu holds, and what its options do.
+use crate::crt_menu::Crt;
 use crate::overlay::{Item, Menu, Row, Tab, Value};
 use crate::pad;
 use crate::settings::Settings;
@@ -11,10 +12,10 @@ const SAMPLES: &[i32] = &[1, 2, 4, 8];
 
 /// The tabs the game's own pages lead to.
 pub const GRAPHICS: usize = 1;
-pub const AUDIO: usize = 2;
-pub const CONTROLLER: usize = 3;
-pub const KEYBOARD: usize = 4;
-pub const MOUSE: usize = 5;
+pub const AUDIO: usize = 3;
+pub const CONTROLLER: usize = 4;
+pub const KEYBOARD: usize = 5;
+pub const MOUSE: usize = 6;
 
 /// The game's own options, kept in `MDK.CFG`: percent; 0 to 7; on or off.
 const EFFECTS: usize = 0x5394cc;
@@ -91,7 +92,7 @@ fn at(list: &[i32], v: i32) -> i32 {
 }
 
 /// `playing`: a level is behind the menu. `scheme`: the one whose buttons are shown.
-pub fn build(s: &Settings, (display, refresh): (u32, u32), playing: bool, scheme: usize, ask: Option<Ask>) -> Menu {
+pub fn build(s: &Settings, crt: &mut Crt, (display, refresh): (u32, u32), playing: bool, scheme: usize, ask: Option<Ask>) -> Menu {
     let value = |at: usize| unsafe { get::<i32>(at) };
     let flag = |at: usize| (value(at) != 0) as i32;
     const ON_OFF: &[&str] = &["Off", "On"];
@@ -180,6 +181,7 @@ pub fn build(s: &Settings, (display, refresh): (u32, u32), playing: bool, scheme
                 choice("show_fps", "Show frame rate", ON_OFF, s.show_fps, "Pictures a second, in the bottom-left corner."),
             ],
         },
+        crt.tab(),
         Tab {
             title: "Audio".into(),
             page: 0,
@@ -208,7 +210,7 @@ pub struct Chosen {
 }
 
 /// Do what was changed.
-pub fn apply(m: &mut Menu, s: &mut Settings, scheme: &mut usize) -> Chosen {
+pub fn apply(m: &mut Menu, s: &mut Settings, crt: &mut Crt, scheme: &mut usize) -> Chosen {
     const SURE: &str = "Sure? Again";
     let mut out = Chosen::default();
     let old = s.clone();
@@ -217,6 +219,12 @@ pub fn apply(m: &mut Menu, s: &mut Settings, scheme: &mut usize) -> Chosen {
         out.game = true;
     };
     for id in std::mem::take(&mut m.changed) {
+        if id.starts_with("crt_") {
+            if let Some(told) = crt.apply(m, &id) {
+                m.status = told;
+            }
+            continue;
+        }
         let Some(item) = m.item_mut(&id) else { continue };
         let mut layout = s.layout();
         let after = |head: &str| id.strip_prefix(head).and_then(|n| n.parse::<usize>().ok());

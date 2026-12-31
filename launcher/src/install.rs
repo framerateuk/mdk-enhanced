@@ -17,6 +17,9 @@ const DLL: &str = "glide2x.dll";
 const DATA: [&str; 4] = ["FALL3D", "MISC", "STREAM", "TRAVERSE"];
 
 static DLL_BYTES: &[u8] = include_bytes!(env!("MDK_DLL"));
+/// The CRT filters (a file made elsewhere: README).
+const FILTERS: &str = "crt-shaders.pak";
+static FILTER_BYTES: &[u8] = include_bytes!(env!("MDK_PAK"));
 
 /// For the window: thousandths done, and what is being done.
 pub static DONE: AtomicU32 = AtomicU32::new(0);
@@ -174,9 +177,12 @@ pub fn prepare(game: &Path) -> Result<()> {
         return Err(format!("{} is damaged. Please delete it and start again: it is copied anew from your GOG copy.", program.display()));
     }
     whole_level(game)?;
-    let dll = game.join(DLL);
-    if std::fs::read(&dll).ok().as_deref() != Some(DLL_BYTES) {
-        write(&dll, DLL_BYTES)?;
+    for (name, data) in [(DLL, DLL_BYTES), (FILTERS, FILTER_BYTES)] {
+        let to = game.join(name);
+        // (built without the filters)
+        if !data.is_empty() && std::fs::read(&to).ok().as_deref() != Some(data) {
+            write(&to, data)?;
+        }
     }
     Ok(())
 }

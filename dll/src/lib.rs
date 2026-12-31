@@ -5,6 +5,7 @@
 
 mod between;
 mod glide;
+mod crt_menu;
 mod gpu;
 mod menu;
 mod overlay;
@@ -101,6 +102,7 @@ pub struct State {
     due: Instant,
     set: settings::Settings,
     menu: overlay::Menu,
+    crt: crt_menu::Crt,
     /// The pause menu (the settings may be open over it), and a word about what was done, for a while.
     pause: Option<Pause>,
     word: Option<(String, Instant)>,
@@ -147,7 +149,7 @@ impl State {
         timeBeginPeriod(1);
         if self.gpu.is_none() {
             let (size, samples) = self.size();
-            match Gpu::new(hwnd, self.window, size, samples) {
+            match Gpu::new(hwnd, self.window, size, samples, self.crt.live.clone()) {
                 Ok(g) => self.gpu = Some(g),
                 Err(e) => {
                     log(&format!("Direct3D 11: {e}"));
@@ -163,6 +165,8 @@ impl State {
     fn size(&self) -> ((u32, u32), u32) {
         let (w, h) = self.window;
         let lines = if self.set.lines <= 0 { h } else { h.min(self.set.lines as u32) };
+        // (a CRT filter's lines)
+        let lines = self.crt.lines((w, h)).map_or(lines, |s| s.1);
         if self.modern { (((w as f32 * lines as f32 / h as f32).round() as u32, lines), self.set.samples.clamp(1, 8) as u32) } else { ((640, 480), 1) }
     }
     /// How much more than the game's 5:3 box the screen shows: across, down.
@@ -724,6 +728,11 @@ impl State {
     /// What of ours lies over the picture.
     fn over(&self) -> Vec<Over> {
         let (w, h) = self.window;
+        // (and with this key down no CRT filter does)
+        if let Some(key) = self.crt.hold_key() {
+            let held = unsafe { GetForegroundWindow() == self.hwnd && GetAsyncKeyState(MapVirtualKeyW(key, MAPVK_VSC_TO_VK_EX) as i32) < 0 };
+            self.crt.live.hold.store(held, std::sync::atomic::Ordering::Relaxed);
+        }
         let mut all = Vec::new();
         let mut lay = |c: overlay::Canvas, scale: u32, corner: bool| {
             let (cw, ch) = (c.w as u32 * scale, c.h as u32 * scale);
@@ -912,8 +921,17 @@ impl State {
                     self.menu.key(c as u8);
                 }
                 let (old, shown) = (self.set.clone(), self.shown);
-                let chosen = menu::apply(&mut self.menu, &mut self.set, &mut self.shown);
+                let sized = self.size();
+                let chosen = menu::apply(&mut self.menu, &mut self.set, &mut self.crt, &mut self.shown);
                 (act, self.ask) = (chosen.act, chosen.ask);
+                if let Some(told) = self.crt.live.status.lock().unwrap().take() {
+                    self.menu.status = told;
+                }
+                // (a filter with other lines: the game draws anew, the menu stays as it is)
+                if self.size() != sized && self.use_settings() && self.menu.open {
+                    still::start_clock();
+                    return;
+                }
                 if act.is_some() {
                     self.pause = None;
                 }
@@ -944,6 +962,7 @@ impl State {
             }
         }
         self.menu.open = false;
+        self.crt.closed();
         // (a click that closed the menu is not a shot)
         for _ in 0..100 {
             if mouse()[0] == 0 {
@@ -981,12 +1000,12 @@ impl State {
         }
     }
     fn settings(&mut self, tab: usize) {
-        self.menu = menu::build(&self.set, (self.window.1, self.refresh), self.playing, self.shown, None);
+        self.menu = menu::build(&self.set, &mut self.crt, (self.window.1, self.refresh), self.playing, self.shown, None);
         self.menu.show_tab(tab);
     }
     /// The menu's texts anew, at the same place.
     fn rebuild(&mut self) {
-        let mut m = menu::build(&self.set, (self.window.1, self.refresh), self.playing, self.shown, self.ask);
+        let mut m = menu::build(&self.set, &mut self.crt, (self.window.1, self.refresh), self.playing, self.shown, self.ask);
         (m.tab, m.row, m.status) = (self.menu.tab, self.menu.row, std::mem::take(&mut self.menu.status));
         self.menu = m;
     }
@@ -1012,6 +1031,10 @@ impl State {
             match s.what.as_str() {
                 "shot" => shot = Some(a.clone()),
                 "dump" => self.dump = true,
+                "crt" => {
+                    self.crt.test(a);
+                    self.use_settings();
+                }
                 "mid" => self.mid = Some(a.clone()),
                 "tell" => self.tell = a.parse().unwrap_or(1),
                 "hz" => self.refresh = a.parse().unwrap_or(60),
@@ -1448,6 +1471,7 @@ unsafe fn start() {
         steady: false,
         due: Instant::now(),
         set: settings::Settings::load(),
+        crt: crt_menu::Crt::load(),
         menu: overlay::Menu::default(),
         pause: None,
         word: None,

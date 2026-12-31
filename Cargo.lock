@@ -4,15 +4,23 @@ version = 4
 
 [[package]]
 name = "MDKEnhanced"
-version = "0.1.0"
+version = "0.2.0"
+dependencies = [
+ "windows",
+]
+
+[[package]]
+name = "crt"
+version = "0.2.0"
 dependencies = [
  "windows",
 ]
 
 [[package]]
 name = "mdken"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
+ "crt",
  "windows",
 ]
 
